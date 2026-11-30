@@ -122,3 +122,22 @@ def test_config_du_passage_horaires_partage(tmp_path):
     ch = cfg_horaires(c)
     assert (ch.connecteur, ch.semaines, ch.couleur) == ("horaires", 2, "7")
     assert ch.dossier_etat == str(tmp_path / "horaires") and not ch.horaires_aussi
+
+
+def test_silae_desactive_ne_fait_que_les_horaires(tmp_path, monkeypatch):
+    from dataclasses import replace
+    from planning_relay import __main__ as m
+    from planning_relay import horaires
+
+    appels = []
+    monkeypatch.setattr(horaires, "synchro_horaires", lambda c: appels.append(c.connecteur) or 0)
+    c = replace(cfg(tmp_path), connecteur="silae", horaires_aussi=True, silae_actif=False)
+    assert m.synchro(c) == 0
+    assert appels == ["horaires"]  # pas de second passage : Silae n'est pas interrogé
+
+
+def test_silae_actif_par_defaut_et_desactivable_par_env():
+    from planning_relay.config import Config
+
+    assert Config.depuis_env({}).silae_actif
+    assert not Config.depuis_env({"SILAE_ACTIF": "0"}).silae_actif

@@ -34,6 +34,7 @@ Le conteneur passe en `unhealthy` après 3 échecs d'affilée, ou si aucun passa
 | `MAIL_TO` | Destinataires, séparés par des virgules |
 | `SKIP_CODES` | Codes à ne pas reporter (défaut `R,RF` : un jour vide est un repos) |
 | `EVENT_COLOR_ID` | Couleur Google Agenda (1 à 11) |
+| `SILAE_ACTIF` | `0` : le conteneur ne lit plus Silae (plus de planning à suivre) et ne fait que le passage horaires ; défaut `1` |
 | `DRY_RUN` | `1` : ne rien écrire ni envoyer |
 | `KIDSYNC_URL`, `KIDSYNC_TOKEN` | Adresse du serveur de kidsync et son jeton : le conteneur `horaires` y va chercher les inscriptions des enfants à chaque passage |
 | `KIDSYNC_ENFANTS` | Les enfants suivis (défaut `lyam,noah`), même absents du fichier : leurs anciennes cartes sont retirées de l'agenda |
