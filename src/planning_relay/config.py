@@ -55,6 +55,8 @@ class Config:
     # Le même conteneur fait aussi le passage « horaires » (HORAIRES_AUSSI=1), avec son propre
     # dossier d'état (sous-dossier horaires/), sa fenêtre et sa couleur
     horaires_aussi: bool = False
+    # SILAE_ACTIF=0 : le conteneur ne va plus lire Silae (plus de planning à suivre) et ne fait que le passage horaires
+    silae_actif: bool = True
     horaires_semaines: int = 2
     horaires_couleur: str | None = None
     # Inscriptions des enfants (CONNECTOR=kidsync) : fichier écrit par kidsync
@@ -99,6 +101,7 @@ class Config:
             dossier_etat=g("STATE_DIR", "/data"),
             dossier_config=g("STATE_DIR", "/data"),
             horaires_aussi=g("HORAIRES_AUSSI").lower() in {"1", "true", "oui", "yes"},
+            silae_actif=g("SILAE_ACTIF", "1").lower() not in {"0", "false", "non", "no"},
             horaires_semaines=int(g("HORAIRES_WEEKS", "2")),
             horaires_couleur=g("HORAIRES_COLOR_ID") or None,
             fichier_kidsync=g("KIDSYNC_FILE"),

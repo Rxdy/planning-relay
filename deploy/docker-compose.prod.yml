@@ -12,6 +12,8 @@ services:
       # Les horaires en dur (Rudy, Léa, Luis, Caroline, poubelle) dans le même conteneur :
       # passage avant Silae, état dans /data/horaires, compteur d'échecs à part
       HORAIRES_AUSSI: "1"
+      # Charlène n'a plus de planning à suivre : ne plus aller lire Silae (les horaires continuent)
+      SILAE_ACTIF: "0"
       # Semaine en cours + la suivante : 7 à 13 jours d'avance, assez pour les 8 jours d'AbView
       HORAIRES_WEEKS: "2"
       # Paon : la couleur Google Agenda du travail (config.json d'AbView : 7 → travail)

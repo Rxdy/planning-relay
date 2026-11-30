@@ -79,6 +79,9 @@ def synchro(cfg: Config) -> int:
         from .horaires import synchro_horaires
 
         code = synchro_horaires(cfg_horaires(cfg))
+        if not cfg.silae_actif:
+            log.info("Silae désactivé (SILAE_ACTIF=0) : passage horaires seul")
+            return code
         return max(code, synchro(replace_sans_horaires(cfg)))
     if cfg.connecteur == "horaires":
         from .horaires import synchro_horaires
