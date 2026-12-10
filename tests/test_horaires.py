@@ -62,12 +62,12 @@ def test_caroline_cycle_ancre_et_vendredi_raccourci():
     }
 
 
-def test_poubelle_le_jeudi_a_22h_jaune_et_noire_en_alternance():
-    # S42 paire → Jaune, S43 impaire → Noire ; 22h-22h30, catégorie poubelle
+def test_poubelle_le_jeudi_a_20h_jaune_et_noire_en_alternance():
+    # S42 paire → Jaune, S43 impaire → Noire ; 20h-20h30, catégorie poubelle
     jeudis = creneaux(REGLES["Poubelle"], LUNDI, date(2026, 10, 25))
     assert [(c.jour, c.poste, c.debut, c.fin, c.categorie) for c in jeudis] == [
-        (date(2026, 10, 15), "Jaune", time(22, 0), time(22, 30), "poubelle"),
-        (date(2026, 10, 22), "Noire", time(22, 0), time(22, 30), "poubelle"),
+        (date(2026, 10, 15), "Jaune", time(20, 0), time(20, 30), "poubelle"),
+        (date(2026, 10, 22), "Noire", time(20, 0), time(20, 30), "poubelle"),
     ]
 
 
@@ -141,13 +141,13 @@ def test_horaires_fixes_titre_prenom_seul():
     assert len(_stock(agenda)) == 10  # 2 semaines, du lundi au vendredi
 
 
-def test_poubelle_a_22h_dans_l_agenda():
+def test_poubelle_a_20h_dans_l_agenda():
     cfg, agenda = _agenda("Poubelle")
     passage_horaires(cfg, REGLES["Poubelle"], agenda, LUNDI)
     evs = sorted(_stock(agenda).values(), key=lambda e: e["start"]["dateTime"])
     assert [(e["summary"], e["start"]["dateTime"][:16], e["end"]["dateTime"][:16]) for e in evs] == [
-        ("Poubelle — Jaune", "2026-10-15T22:00", "2026-10-15T22:30"),
-        ("Poubelle — Noire", "2026-10-22T22:00", "2026-10-22T22:30"),
+        ("Poubelle — Jaune", "2026-10-15T20:00", "2026-10-15T20:30"),
+        ("Poubelle — Noire", "2026-10-22T20:00", "2026-10-22T20:30"),
     ]
     assert {e["extendedProperties"]["private"]["categorie"] for e in evs} == {"poubelle"}
     # Relue depuis l'agenda, la catégorie ne déclenche ni correction ni changement
@@ -233,7 +233,7 @@ def test_synchro_compte_les_echecs(tmp_path):
     assert Compteur(str(tmp_path)).lire() == 1
 
 
-def test_poubelle_passe_de_la_journee_entiere_a_22h_sans_doublon():
+def test_poubelle_passe_de_la_journee_entiere_a_20h_sans_doublon():
     cfg, agenda = _agenda("Poubelle")
     avant = {k: v for k, v in REGLES["Poubelle"].items() if k not in {"hours", "rappels"}}
     passage_horaires(cfg, avant, agenda, LUNDI)

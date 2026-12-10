@@ -144,7 +144,7 @@
     "categorie": "poubelle",
     "couleur": "",
     "days": ["thursday"],
-    "hours": ["22:00-22:30"],
+    "hours": ["20:00-20:30"],
     "rappels": [240, 120],
     "alternating": [
       { "weekMod2": 0, "type": "Jaune" },
