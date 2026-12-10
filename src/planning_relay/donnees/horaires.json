@@ -145,7 +145,7 @@
     "couleur": "",
     "days": ["thursday"],
     "hours": ["20:00-20:30"],
-    "rappels": [120, 60],
+    "rappels": [60, 30],
     "alternating": [
       { "weekMod2": 0, "type": "Jaune" },
       { "weekMod2": 1, "type": "Noire" }
