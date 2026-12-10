@@ -21,7 +21,7 @@ Calcul repris d'AbView (calendarStore.ts) pour ne rien changer à l'affichage :
 La couleur Google Agenda est EVENT_COLOR_ID (Paon, le travail) ; une personne peut
 la remplacer par son champ `couleur` ("" : pas de couleur, ex. la poubelle).
 Pas de notification, sauf `rappels` (minutes avant le début ; pour une journée
-entière, avant minuit). La poubelle en a : à 20h le soir de la sortie, avec des rappels 2 h et 1 h avant.
+entière, avant minuit). La poubelle en a : à 20h le soir de la sortie, avec des rappels 1 h et 30 min avant.
 Les semaines sont numérotées à l'ISO, combinées avec l'année civile, comme dans AbView.
 """
 
