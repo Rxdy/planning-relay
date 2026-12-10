@@ -16,12 +16,12 @@ Calcul repris d'AbView (calendarStore.ts) pour ne rien changer à l'affichage :
   d'un jour (une liste vide : pas de poste ce jour-là) ;
 - « allday » : journée entière certains jours (la poubelle du jeudi), avec en option
   une alternance par parité de semaine (`alternating`, Jaune / Noire) qui donne le poste.
-  Sa catégorie vient du champ `categorie`. Avec `hours` (ex. ["22:00-22:30"]), l'événement a
+  Sa catégorie vient du champ `categorie`. Avec `hours` (ex. ["20:00-20:30"]), l'événement a
   une heure au lieu d'être sur la journée : la poubelle, le jeudi soir, avec ses rappels.
 La couleur Google Agenda est EVENT_COLOR_ID (Paon, le travail) ; une personne peut
 la remplacer par son champ `couleur` ("" : pas de couleur, ex. la poubelle).
 Pas de notification, sauf `rappels` (minutes avant le début ; pour une journée
-entière, avant minuit). La poubelle en a : à 22h le soir de la sortie, avec des rappels 4 h et 2 h avant.
+entière, avant minuit). La poubelle en a : à 20h le soir de la sortie, avec des rappels 2 h et 1 h avant.
 Les semaines sont numérotées à l'ISO, combinées avec l'année civile, comme dans AbView.
 """
 
