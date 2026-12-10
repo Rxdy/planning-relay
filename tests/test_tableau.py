@@ -272,7 +272,7 @@ def test_http_erreur_affichee_sans_rien_ecrire(serveur, cfg):
 def test_poubelle_heure_et_rappels_dans_le_formulaire(cfg):
     i = idx(cfg, "Poubelle")
     champs = formulaire(cfg)
-    assert champs[f"p{i}_debut"] == ["20:00"] and champs[f"p{i}_rappels"] == ["2, 1"]
+    assert champs[f"p{i}_debut"] == ["20:00"] and champs[f"p{i}_rappels"] == ["1, 0.5"]
     poubelle = appliquer(cfg, **{f"p{i}_debut": "21:00", f"p{i}_fin": "21:30", f"p{i}_rappels": "3; 1.5, 0.5"})[i]
     assert poubelle["hours"] == ["21:00-21:30"] and poubelle["rappels"] == [180, 90, 30]
     sans_heure = appliquer(cfg, **{f"p{i}_debut": "", f"p{i}_fin": ""})[i]

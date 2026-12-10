@@ -221,7 +221,7 @@ def test_seule_la_poubelle_a_des_rappels_4_h_et_2_h_avant(tmp_path):
         ("horaires-rudy", attendu_travail), ("horaires-lea", attendu_travail),
         ("horaires-luis", attendu_travail), ("horaires-caroline", attendu_travail),
         ("horaires-poubelle", str({"useDefault": False, "overrides": [
-            {"method": "popup", "minutes": 120}, {"method": "popup", "minutes": 60}]})),
+            {"method": "popup", "minutes": 60}, {"method": "popup", "minutes": 30}]})),
     }
 
 
