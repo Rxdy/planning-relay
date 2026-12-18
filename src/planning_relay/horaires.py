@@ -20,6 +20,9 @@ Calcul repris d'AbView (calendarStore.ts) pour ne rien changer à l'affichage :
   une heure au lieu d'être sur la journée : la poubelle, le jeudi soir, avec ses rappels.
 La couleur Google Agenda est EVENT_COLOR_ID (Paon, le travail) ; une personne peut
 la remplacer par son champ `couleur` ("" : pas de couleur, ex. la poubelle).
+Les vacances (donnees/vacances.json, voir vacances.py) retirent les jours
+concernés de la génération : aucun poste créé, et l'événement déjà présent
+dans l'agenda pour ce jour est supprimé par la comparaison exacte.
 Pas de notification, sauf `rappels` (minutes avant le début ; pour une journée
 entière, avant minuit). La poubelle en a : à 20h le soir de la sortie, avec des rappels 1 h et 30 min avant.
 Les semaines sont numérotées à l'ISO, combinées avec l'année civile, comme dans AbView.
@@ -39,6 +42,7 @@ from .comparaison import comparer
 from .config import HORAIRES_PAR_DEFAUT, Config
 from .modeles import Changement, Creneau
 from .synchro import etape, fenetre
+from .vacances import Periode, charger_vacances, en_vacances, fichier_vacances_actif, noms_inconnus, purger
 
 log = logging.getLogger("planning_relay")
 
@@ -127,10 +131,14 @@ def creneaux(personne: dict, debut: date, fin: date) -> list[Creneau]:
     return resultat
 
 
-def passage_horaires(cfg: Config, personne: dict, agenda, aujourdhui: date) -> list[Changement]:
-    """Rend l'agenda identique aux horaires d'une personne, d'aujourd'hui à la fin de la fenêtre."""
+def passage_horaires(cfg: Config, personne: dict, agenda, aujourdhui: date,
+                     vacances: list[Periode] = ()) -> list[Changement]:
+    """Rend l'agenda identique aux horaires d'une personne, d'aujourd'hui à la fin de la fenêtre.
+    Les jours de vacances de la personne ne produisent aucun créneau : l'événement
+    déjà dans l'agenda pour ce jour devient un écart « suppr » et est retiré."""
     debut, fin = fenetre(aujourdhui, cfg.semaines)
-    lus = {c.jour: c for c in creneaux(personne, debut, fin)}
+    lus = {c.jour: c for c in creneaux(personne, debut, fin)
+           if not en_vacances(vacances, personne["name"], c.jour)}
     with etape("Google Agenda"):
         connus = agenda.lister(debut, fin)
         if not cfg.dry_run:
@@ -157,13 +165,22 @@ def synchro_horaires(cfg: Config, service=None, aujourdhui: date | None = None) 
     aujourdhui = aujourdhui or maintenant.date()
     compteur = Compteur(cfg.dossier_etat)
     try:
-        for personne in charger(fichier_actif(cfg)):
+        personnes = charger(fichier_actif(cfg))
+        # Vacances lues avant tout passage : mal formées, elles font échouer le
+        # passage sans rien écrire, plutôt que recréer des horaires en vacances.
+        chemin_vacances = fichier_vacances_actif(cfg)
+        vacances = charger_vacances(chemin_vacances)
+        if inconnus := noms_inconnus(vacances, [p["name"] for p in personnes]):
+            log.warning("Vacances pour un nom inconnu de horaires.json : %s", ", ".join(inconnus))
+        if not cfg.dry_run:
+            vacances = purger(chemin_vacances, vacances, aujourdhui)
+        for personne in personnes:
             pcfg = replace(cfg, personne=personne["name"], cle_synchro=cle(personne["name"]),
                            couleur=personne.get("couleur", cfg.couleur) or None,
                            rappels=tuple(personne.get("rappels", ())))
             agenda = Agenda(pcfg, service=service)
             service = agenda.service  # une seule connexion pour tout le passage
-            passage_horaires(pcfg, personne, agenda, aujourdhui)
+            passage_horaires(pcfg, personne, agenda, aujourdhui, vacances=vacances)
         if cfg.url_kidsync or cfg.fichier_kidsync:
             # Les inscriptions des enfants (kidsync) dans le même passage, donc le même conteneur et le même
             # compteur de santé : une panne de l'une ou l'autre source est vue au même endroit.
