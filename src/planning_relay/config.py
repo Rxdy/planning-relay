@@ -6,6 +6,8 @@ from pathlib import Path
 
 # Horaires en dur livrés avec l'image (CONNECTOR=horaires)
 HORAIRES_PAR_DEFAUT = Path(__file__).parent / "donnees" / "horaires.json"
+# Vacances livrées avec l'image ; /data/vacances.json (volume) est préféré, voir vacances.py
+VACANCES_PAR_DEFAUT = Path(__file__).parent / "donnees" / "vacances.json"
 
 
 def _liste(valeur: str) -> list[str]:
@@ -66,6 +68,8 @@ class Config:
     jeton_kidsync: str = ""
     # Les enfants suivis, même absents du fichier : leurs anciennes cartes sont retirées de l'agenda
     enfants_kidsync: tuple[str, ...] = ("lyam", "noah")
+    # Vacances (vacances.json) : VACANCES_FILE force un fichier, sinon /data puis l'image
+    fichier_vacances: str = ""
 
     @classmethod
     def depuis_env(cls, env: dict[str, str] | None = None) -> Config:
@@ -108,4 +112,5 @@ class Config:
             url_kidsync=g("KIDSYNC_URL"),
             jeton_kidsync=g("KIDSYNC_TOKEN"),
             enfants_kidsync=tuple(x.lower() for x in _liste(g("KIDSYNC_ENFANTS", "lyam,noah"))),
+            fichier_vacances=g("VACANCES_FILE") or str(VACANCES_PAR_DEFAUT),
         )
