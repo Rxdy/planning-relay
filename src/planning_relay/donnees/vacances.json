@@ -10,5 +10,17 @@
     "label": "Vacances de Noël",
     "name": "Léa",
     "to": "2027-01-03"
+  },
+  {
+    "from": "2026-12-24",
+    "label": "Noël",
+    "name": "Caroline",
+    "to": "2026-12-25"
+  },
+  {
+    "from": "2026-12-31",
+    "label": "Nouvel an",
+    "name": "Caroline",
+    "to": "2027-01-01"
   }
 ]
