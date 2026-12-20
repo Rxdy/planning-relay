@@ -167,6 +167,45 @@ def test_l_exception_d_une_personne_ne_touche_pas_les_autres():
     assert all("12:15" not in _heures(e) for e in agenda.service.events().stock.values())
 
 
+def test_shift_change_le_poste_et_les_heures_du_jour():
+    # Semaine du 21/12 : Caroline est en Soir ; le lundi devient un Matin 05:00-13:00.
+    cfg, agenda = _agenda("Caroline")
+    passage_horaires(cfg, REGLES["Caroline"], agenda, LUNDI)
+    matin = [Derogation("Caroline", LUNDI, time(5), time(13), poste="Matin")]
+    chs = passage_horaires(cfg, REGLES["Caroline"], agenda, LUNDI, derogations=matin)
+    assert [ch.type for ch in chs] == ["modif"]
+    e = _evenement(agenda, "2026-12-21")
+    assert _heures(e) == "05:00-13:00" and "Matin" in e["summary"] and "Soir" not in e["summary"]
+    assert "Soir" in _evenement(agenda, "2026-12-22")["summary"]  # les autres jours inchangés
+    assert passage_horaires(cfg, REGLES["Caroline"], agenda, LUNDI, derogations=matin) == []
+
+
+def test_shift_a_heures_egales_change_quand_meme_l_agenda():
+    # Même horaires, autre poste : le changement doit atteindre l'agenda.
+    cfg, agenda = _agenda("Caroline")
+    passage_horaires(cfg, REGLES["Caroline"], agenda, LUNDI)
+    nuit = [Derogation("Caroline", LUNDI, time(13), time(21), poste="Nuit")]
+    chs = passage_horaires(cfg, REGLES["Caroline"], agenda, LUNDI, derogations=nuit)
+    assert [ch.type for ch in chs] == ["modif"]
+    assert "Nuit" in _evenement(agenda, "2026-12-21")["summary"]
+
+
+def test_shift_un_jour_de_repos_cree_un_creneau_de_ce_poste():
+    cfg, agenda = _agenda("Rudy")
+    samedi = [Derogation("Rudy", date(2026, 12, 26), time(10), time(14), poste="Garde")]
+    passage_horaires(cfg, REGLES["Rudy"], agenda, LUNDI, derogations=samedi)
+    assert "Garde" in _evenement(agenda, "2026-12-26")["summary"]
+
+
+def test_shift_lu_ecrit_et_valide(tmp_path):
+    entree = {"name": "Lea", "date": "2026-12-22", "hours": "10:00-15:00", "shift": " Matin "}
+    d = charger_exceptions(_ecrire(tmp_path / "e.json", [entree]))[0]
+    assert d.poste == "Matin" and d.vers_json()["shift"] == "Matin"
+    assert "shift" not in Derogation("Lea", LUNDI, time(10), time(15)).vers_json()
+    with pytest.raises(ValueError, match="shift doit être un texte"):
+        charger_exceptions(_ecrire(tmp_path / "f.json", [{**entree, "shift": 3}]))
+
+
 def test_synchro_lit_exceptions_du_volume_et_les_purge(tmp_path):
     vieille = Derogation("Léa", date(2026, 8, 1), time(9), time(17))
     _ecrire(tmp_path / "exceptions.json", [vieille.vers_json(), DECALE[0].vers_json()])

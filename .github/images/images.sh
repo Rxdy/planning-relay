@@ -4,10 +4,10 @@
 #   Empreinte  chaque service a une empreinte calculée sur ses seules sources (services.json) ; son image porte le tag
 #              c-<empreinte>. Si cette image existe déjà, le service n'est pas reconstruit : seul ce qui a changé l'est.
 #   Manifeste  pour un commit, l'image et le digest exacts de chaque service. Il est publié sur GHCR
-#              (<projet>-manifeste:<commit>, :dev, :staging, :prod, :vX.Y.Z) et joint à la release GitHub.
-#   Cycle      fusion dans dev → build des services changés, tag dev ; dev → staging : tag staging ;
-#              staging → main : tags prod et latest ; tag vX.Y.Z sur main (make release) : tag de version et release.
-#   Durée      une image qui ne porte ni dev, staging, prod, latest ni une version est supprimée après 14 jours.
+#              (<projet>-manifeste:<commit>, :dev, :prod, :vX.Y.Z) et joint à la release GitHub.
+#   Cycle      fusion dans dev → build des services changés, tag dev ;
+#              dev → main : tags prod et latest ; tag vX.Y.Z sur main (make release) : tag de version et release.
+#   Durée      une image qui ne porte ni dev, prod, latest ni une version est supprimée après 14 jours.
 #
 # Commandes (utilisées par la CI) :
 #   images.sh plan <commit>                  services à construire (tableau JSON sur une ligne)
@@ -23,7 +23,7 @@ PROPRIO=$(printf '%s' "${GITHUB_REPOSITORY_OWNER:?}" | tr '[:upper:]' '[:lower:]
 REG=ghcr.io/$PROPRIO
 PROJET=$(jq -r .projet "$CONF")
 MANIFESTES=$REG/$PROJET-manifeste
-PROTEGES='^(dev|staging|prod|latest|v[0-9]+\.[0-9]+\.[0-9]+)$'
+PROTEGES='^(dev|prod|latest|v[0-9]+\.[0-9]+\.[0-9]+)$'
 
 services() { jq -r '.services | keys[]' "$CONF"; }
 image() { printf '%s/%s' "$REG" "$(jq -r --arg s "$1" '.services[$s].image' "$CONF")"; }

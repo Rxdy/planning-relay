@@ -1,14 +1,13 @@
 # Promotion sans reconstruction : on reprend les images construites sur dev (images.yml), retrouvées par l'empreinte
 # du contenu de chaque service, et on leur pose le tag de l'étape. Le manifeste suit le même chemin.
-#   fusion dev → staging      : tag staging
-#   fusion staging → main     : tags prod et latest (Watchtower suit latest)
+#   fusion dev → main         : tags prod et latest (Watchtower suit latest)
 #   make release V=X.Y.Z      : tag vX.Y.Z sur main, puis release GitHub avec le manifeste
 # Si le contenu n'est jamais passé par dev, il n'a pas d'image : la promotion échoue au lieu de reconstruire.
 name: Promotion
 
 on:
   push:
-    branches: [staging, main]
+    branches: [main]
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
 
 concurrency:
@@ -40,7 +39,6 @@ jobs:
         id: etape
         run: |
           case "$GITHUB_REF" in
-            refs/heads/staging) echo "tags=staging" >> "$GITHUB_OUTPUT" ;;
             refs/heads/main) echo "tags=prod latest" >> "$GITHUB_OUTPUT" ;;
             refs/tags/v*)
               if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
