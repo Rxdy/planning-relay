@@ -253,3 +253,16 @@ def test_rotation_de_caroline_traverse_la_semaine_53_de_2026():
         ["Nuit", "Soir", "Matin", "Soir", "Matin", "Soir", "Matin"]
     # Toute la semaine 53 reste Matin, y compris après le 1er janvier
     assert {horaires_du_jour(caroline, date(2026, 12, 28) + timedelta(days=i))[0] for i in range(7)} == {"Matin"}
+
+
+def test_rotation_de_luis_traverse_la_semaine_53_de_2026():
+    # Même suite continue qu'avant le 1er janvier : Matin, Nuit, Soir, Matin, Nuit, Soir
+    luis = REGLES["Luis"]
+    lundis = [date(2026, 12, 14), date(2026, 12, 21), date(2026, 12, 28), date(2027, 1, 4),
+              date(2027, 1, 11), date(2027, 1, 18)]
+    assert [horaires_du_jour(luis, lundi)[0] for lundi in lundis] == \
+        ["Matin", "Nuit", "Soir", "Matin", "Nuit", "Soir"]
+    # Les semaines de 2026 déjà publiées ne changent pas : (semaine + décalage 2) % 3, comme avant
+    for lundi in (date(2026, 10, 12), date(2026, 11, 2), date(2026, 12, 7)):
+        position = (lundi.isocalendar().week + 2) % 3
+        assert horaires_du_jour(luis, lundi)[0] == ["Nuit", "Soir", "Matin"][position]
