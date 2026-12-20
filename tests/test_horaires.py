@@ -1,7 +1,7 @@
 """Horaires en dur : calcul des postes (comme AbView) et recopie exacte dans l'agenda."""
 
 from dataclasses import replace
-from datetime import date, time
+from datetime import date, time, timedelta
 
 import pytest
 
@@ -32,10 +32,11 @@ def test_fichier_livre_les_quatre_personnes():
     assert list(REGLES) == ["Rudy", "Léa", "Luis", "Caroline", "Poubelle"]
 
 
-def test_lea_horaires_fixes_mercredi_different():
+def test_lea_horaires_fixes_8h30_16h30():
+    # Fin de stage : mêmes horaires du lundi au vendredi
     assert semaine("Léa") == {
-        "lun": ("", "09:00-16:30"), "mar": ("", "09:00-16:30"), "mer": ("", "08:30-16:30"),
-        "jeu": ("", "09:00-16:30"), "ven": ("", "09:00-16:30"), "sam": None, "dim": None,
+        "lun": ("", "08:30-16:30"), "mar": ("", "08:30-16:30"), "mer": ("", "08:30-16:30"),
+        "jeu": ("", "08:30-16:30"), "ven": ("", "08:30-16:30"), "sam": None, "dim": None,
     }
 
 
@@ -241,3 +242,27 @@ def test_poubelle_passe_de_la_journee_entiere_a_20h_sans_doublon():
     passage_horaires(cfg, REGLES["Poubelle"], agenda, LUNDI)
     evs = list(_stock(agenda).values())
     assert len(evs) == 2 and all("dateTime" in e["start"] for e in evs)
+
+
+def test_rotation_de_caroline_traverse_la_semaine_53_de_2026():
+    # S51 Nuit, puis Soir, Matin, Soir, Matin, Soir, Matin : la semaine 53 (28 déc.-3 janv.) ne décale rien
+    caroline = REGLES["Caroline"]
+    lundis = [date(2026, 12, 14), date(2026, 12, 21), date(2026, 12, 28), date(2027, 1, 4),
+              date(2027, 1, 11), date(2027, 1, 18), date(2027, 1, 25)]
+    assert [horaires_du_jour(caroline, lundi)[0] for lundi in lundis] == \
+        ["Nuit", "Soir", "Matin", "Soir", "Matin", "Soir", "Matin"]
+    # Toute la semaine 53 reste Matin, y compris après le 1er janvier
+    assert {horaires_du_jour(caroline, date(2026, 12, 28) + timedelta(days=i))[0] for i in range(7)} == {"Matin"}
+
+
+def test_rotation_de_luis_traverse_la_semaine_53_de_2026():
+    # Même suite continue qu'avant le 1er janvier : Matin, Nuit, Soir, Matin, Nuit, Soir
+    luis = REGLES["Luis"]
+    lundis = [date(2026, 12, 14), date(2026, 12, 21), date(2026, 12, 28), date(2027, 1, 4),
+              date(2027, 1, 11), date(2027, 1, 18)]
+    assert [horaires_du_jour(luis, lundi)[0] for lundi in lundis] == \
+        ["Matin", "Nuit", "Soir", "Matin", "Nuit", "Soir"]
+    # Les semaines de 2026 déjà publiées ne changent pas : (semaine + décalage 2) % 3, comme avant
+    for lundi in (date(2026, 10, 12), date(2026, 11, 2), date(2026, 12, 7)):
+        position = (lundi.isocalendar().week + 2) % 3
+        assert horaires_du_jour(luis, lundi)[0] == ["Nuit", "Soir", "Matin"][position]
