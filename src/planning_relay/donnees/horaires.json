@@ -32,7 +32,8 @@
         "exceptions": { "saturday": [], "sunday": [] }
       }
     ],
-    "offset": 2
+    "offset": 2,
+    "cycleAnchor": { "year": 2026, "week": 42, "position": 2 }
   },
   {
     "name": "Caroline",
