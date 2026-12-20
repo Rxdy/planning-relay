@@ -82,7 +82,11 @@ def cle(nom: str) -> str:
 def _position(personne: dict, jour: date, semaine: int) -> int:
     n = personne.get("cycleLength") or len(personne.get("rotation") or []) or 1
     if ancre := personne.get("cycleAnchor"):
-        ecart = (jour.year * 52 + semaine) - (ancre["year"] * 52 + ancre["week"])
+        # Semaines réellement écoulées depuis la semaine de référence (lundi à lundi) :
+        # « année × 52 + semaine » se trompe dès qu'une année ISO compte 53 semaines
+        # (2026), et décale toute la rotation de l'année suivante.
+        lundi_ancre = date.fromisocalendar(ancre["year"], ancre["week"], 1)
+        ecart = ((jour - timedelta(days=jour.weekday())) - lundi_ancre).days // 7
         return (ancre["position"] + ecart) % n
     return (semaine + personne.get("offset", 0)) % n
 
