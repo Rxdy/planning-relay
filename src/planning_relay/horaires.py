@@ -143,7 +143,8 @@ def creneaux(personne: dict, debut: date, fin: date) -> list[Creneau]:
 
 def avec_exceptions(lus: dict[date, Creneau], personne: dict, debut: date, fin: date,
                     derogations: list[Derogation], vacances: list[Periode] = ()) -> dict[date, Creneau]:
-    """Remplace les heures des jours qui ont une exception (poste, code et catégorie conservés).
+    """Remplace les heures des jours qui ont une exception (poste, code et catégorie conservés,
+    sauf si l'exception donne un poste `shift` : poste et code deviennent ce poste, même un jour de repos).
     Un jour de vacances n'est jamais ressuscité par une exception."""
     resultat = dict(lus)
     jour = debut
@@ -153,10 +154,10 @@ def avec_exceptions(lus: dict[date, Creneau], personne: dict, debut: date, fin: 
             base = lus.get(jour)
             resultat[jour] = Creneau(
                 jour=jour,
-                code=base.code if base else "Travail",
+                code=d.poste or (base.code if base else "Travail"),
                 debut=d.debut,
                 fin=d.fin,
-                poste=base.poste if base else "",
+                poste=d.poste or (base.poste if base else ""),
                 categorie=base.categorie if base else personne.get("categorie"),
             )
         jour += timedelta(days=1)
