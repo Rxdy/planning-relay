@@ -76,8 +76,8 @@ def test_enregistrement_ecrit_dans_le_volume_et_les_passages_le_preferent(cfg, t
     tableau.enregistrer(cfg, appliquer(cfg, p1_g0_debut="10:00"))
     assert fichier_actif(cfg) == tmp_path / "horaires.json"
     lea = next(p for p in tableau.lire(cfg) if p["name"] == "Léa")
-    assert lea["schedule"]["monday"] == lea["schedule"]["friday"] == ["10:00-16:30"]  # la ligne « lun mar jeu ven »
-    assert lea["schedule"]["wednesday"] == ["08:30-16:30"]
+    # une seule ligne « lun à ven » : tous les jours changent ensemble
+    assert lea["schedule"]["monday"] == lea["schedule"]["wednesday"] == lea["schedule"]["friday"] == ["10:00-16:30"]
     # même vu depuis le passage « horaires », dont le dossier d'état est un sous-dossier
     assert fichier_actif(replace(cfg, dossier_etat=str(tmp_path / "horaires"))) == tmp_path / "horaires.json"
 
@@ -92,23 +92,23 @@ def test_formulaire_inchange_ne_change_rien_meme_pour_les_rotations(cfg):
     assert appliquer(cfg) == tableau.lire(cfg)
 
 
-def test_lea_se_lit_en_deux_lignes(cfg):
+def test_lea_se_lit_en_une_ligne(cfg):
     champs = formulaire(cfg)
     i = idx(cfg, "Léa")
-    assert champs[f"p{i}_g0_debut"] == ["09:00"] and champs[f"p{i}_g0_fin"] == ["16:30"]
+    assert champs[f"p{i}_g0_debut"] == ["08:30"] and champs[f"p{i}_g0_fin"] == ["16:30"]
     assert [j for j in ("monday", "tuesday", "wednesday", "thursday", "friday") if f"p{i}_g0_{j}" in champs] == \
-        ["monday", "tuesday", "thursday", "friday"]
-    assert champs[f"p{i}_g1_debut"] == ["08:30"] and f"p{i}_g1_wednesday" in champs
+        ["monday", "tuesday", "wednesday", "thursday", "friday"]
+    assert f"p{i}_g1_wednesday" not in champs
 
 
 def test_retirer_un_jour_d_une_ligne_en_fait_un_repos(cfg):
-    lea = next(p for p in appliquer(cfg, **{"p1_g1_wednesday": None, "p1_g1_debut": "", "p1_g1_fin": ""}) if p["name"] == "Léa")
-    assert lea["schedule"]["wednesday"] == [] and lea["schedule"]["monday"] == ["09:00-16:30"]
+    lea = next(p for p in appliquer(cfg, **{"p1_g0_wednesday": None}) if p["name"] == "Léa")
+    assert lea["schedule"]["wednesday"] == [] and lea["schedule"]["monday"] == ["08:30-16:30"]
 
 
 def test_un_jour_dans_deux_lignes_est_refuse(cfg):
     with pytest.raises(ValueError, match="deux lignes"):
-        appliquer(cfg, **{"p1_g0_wednesday": "on"})
+        appliquer(cfg, p1_g1_debut="09:00", p1_g1_fin="12:00", p1_g1_monday="on")  # lundi déjà dans la 1re ligne
 
 
 def test_une_ligne_sans_jour_ou_sans_heure_est_refusee(cfg):

@@ -23,6 +23,9 @@ la remplacer par son champ `couleur` ("" : pas de couleur, ex. la poubelle).
 Les vacances (donnees/vacances.json, voir vacances.py) retirent les jours
 concernés de la génération : aucun poste créé, et l'événement déjà présent
 dans l'agenda pour ce jour est supprimé par la comparaison exacte.
+Les exceptions (donnees/exceptions.json, voir exceptions.py) changent les heures d'un
+jour donné pour une personne : le poste reste celui du planning, sauf un jour de repos
+où l'exception crée un créneau « Travail ». Les vacances restent prioritaires.
 Pas de notification, sauf `rappels` (minutes avant le début ; pour une journée
 entière, avant minuit). La poubelle en a : à 20h le soir de la sortie, avec des rappels 1 h et 30 min avant.
 Les semaines sont numérotées à l'ISO, combinées avec l'année civile, comme dans AbView.
@@ -40,6 +43,9 @@ from zoneinfo import ZoneInfo
 
 from .comparaison import comparer
 from .config import HORAIRES_PAR_DEFAUT, Config
+from .exceptions import Derogation, charger_exceptions, exception_du_jour, fichier_exceptions_actif
+from .exceptions import noms_inconnus as exceptions_inconnues
+from .exceptions import purger as purger_exceptions
 from .modeles import Changement, Creneau
 from .synchro import etape, fenetre
 from .vacances import Periode, charger_vacances, en_vacances, fichier_vacances_actif, noms_inconnus, purger
@@ -76,7 +82,11 @@ def cle(nom: str) -> str:
 def _position(personne: dict, jour: date, semaine: int) -> int:
     n = personne.get("cycleLength") or len(personne.get("rotation") or []) or 1
     if ancre := personne.get("cycleAnchor"):
-        ecart = (jour.year * 52 + semaine) - (ancre["year"] * 52 + ancre["week"])
+        # Semaines réellement écoulées depuis la semaine de référence (lundi à lundi) :
+        # « année × 52 + semaine » se trompe dès qu'une année ISO compte 53 semaines
+        # (2026), et décale toute la rotation de l'année suivante.
+        lundi_ancre = date.fromisocalendar(ancre["year"], ancre["week"], 1)
+        ecart = ((jour - timedelta(days=jour.weekday())) - lundi_ancre).days // 7
         return (ancre["position"] + ecart) % n
     return (semaine + personne.get("offset", 0)) % n
 
@@ -131,14 +141,37 @@ def creneaux(personne: dict, debut: date, fin: date) -> list[Creneau]:
     return resultat
 
 
+def avec_exceptions(lus: dict[date, Creneau], personne: dict, debut: date, fin: date,
+                    derogations: list[Derogation], vacances: list[Periode] = ()) -> dict[date, Creneau]:
+    """Remplace les heures des jours qui ont une exception (poste, code et catégorie conservés).
+    Un jour de vacances n'est jamais ressuscité par une exception."""
+    resultat = dict(lus)
+    jour = debut
+    while jour <= fin:
+        d = exception_du_jour(derogations, personne["name"], jour)
+        if d and not en_vacances(vacances, personne["name"], jour):
+            base = lus.get(jour)
+            resultat[jour] = Creneau(
+                jour=jour,
+                code=base.code if base else "Travail",
+                debut=d.debut,
+                fin=d.fin,
+                poste=base.poste if base else "",
+                categorie=base.categorie if base else personne.get("categorie"),
+            )
+        jour += timedelta(days=1)
+    return resultat
+
+
 def passage_horaires(cfg: Config, personne: dict, agenda, aujourdhui: date,
-                     vacances: list[Periode] = ()) -> list[Changement]:
+                     vacances: list[Periode] = (), derogations: list[Derogation] = ()) -> list[Changement]:
     """Rend l'agenda identique aux horaires d'une personne, d'aujourd'hui à la fin de la fenêtre.
     Les jours de vacances de la personne ne produisent aucun créneau : l'événement
     déjà dans l'agenda pour ce jour devient un écart « suppr » et est retiré."""
     debut, fin = fenetre(aujourdhui, cfg.semaines)
     lus = {c.jour: c for c in creneaux(personne, debut, fin)
            if not en_vacances(vacances, personne["name"], c.jour)}
+    lus = avec_exceptions(lus, personne, debut, fin, derogations, vacances)
     with etape("Google Agenda"):
         connus = agenda.lister(debut, fin)
         if not cfg.dry_run:
@@ -174,13 +207,20 @@ def synchro_horaires(cfg: Config, service=None, aujourdhui: date | None = None) 
             log.warning("Vacances pour un nom inconnu de horaires.json : %s", ", ".join(inconnus))
         if not cfg.dry_run:
             vacances = purger(chemin_vacances, vacances, aujourdhui)
+        # Même précaution pour les exceptions d'horaire : fichier mal formé = échec, rien d'écrit.
+        chemin_exceptions = fichier_exceptions_actif(cfg)
+        derogations = charger_exceptions(chemin_exceptions)
+        if inconnus := exceptions_inconnues(derogations, [p["name"] for p in personnes]):
+            log.warning("Exceptions pour un nom inconnu de horaires.json : %s", ", ".join(inconnus))
+        if not cfg.dry_run:
+            derogations = purger_exceptions(chemin_exceptions, derogations, aujourdhui)
         for personne in personnes:
             pcfg = replace(cfg, personne=personne["name"], cle_synchro=cle(personne["name"]),
                            couleur=personne.get("couleur", cfg.couleur) or None,
                            rappels=tuple(personne.get("rappels", ())))
             agenda = Agenda(pcfg, service=service)
             service = agenda.service  # une seule connexion pour tout le passage
-            passage_horaires(pcfg, personne, agenda, aujourdhui, vacances=vacances)
+            passage_horaires(pcfg, personne, agenda, aujourdhui, vacances=vacances, derogations=derogations)
         if cfg.url_kidsync or cfg.fichier_kidsync:
             # Les inscriptions des enfants (kidsync) dans le même passage, donc le même conteneur et le même
             # compteur de santé : une panne de l'une ou l'autre source est vue au même endroit.
