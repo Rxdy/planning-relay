@@ -32,10 +32,11 @@ def test_fichier_livre_les_quatre_personnes():
     assert list(REGLES) == ["Rudy", "Léa", "Luis", "Caroline", "Poubelle"]
 
 
-def test_lea_horaires_fixes_mercredi_different():
+def test_lea_horaires_fixes_8h30_16h30():
+    # Fin de stage : mêmes horaires du lundi au vendredi
     assert semaine("Léa") == {
-        "lun": ("", "09:00-16:30"), "mar": ("", "09:00-16:30"), "mer": ("", "08:30-16:30"),
-        "jeu": ("", "09:00-16:30"), "ven": ("", "09:00-16:30"), "sam": None, "dim": None,
+        "lun": ("", "08:30-16:30"), "mar": ("", "08:30-16:30"), "mer": ("", "08:30-16:30"),
+        "jeu": ("", "08:30-16:30"), "ven": ("", "08:30-16:30"), "sam": None, "dim": None,
     }
 
 

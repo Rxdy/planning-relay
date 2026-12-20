@@ -8,6 +8,8 @@ from pathlib import Path
 HORAIRES_PAR_DEFAUT = Path(__file__).parent / "donnees" / "horaires.json"
 # Vacances livrées avec l'image ; /data/vacances.json (volume) est préféré, voir vacances.py
 VACANCES_PAR_DEFAUT = Path(__file__).parent / "donnees" / "vacances.json"
+# Exceptions d'horaire livrées avec l'image ; /data/exceptions.json (volume) est préféré, voir exceptions.py
+EXCEPTIONS_PAR_DEFAUT = Path(__file__).parent / "donnees" / "exceptions.json"
 
 
 def _liste(valeur: str) -> list[str]:
@@ -70,6 +72,8 @@ class Config:
     enfants_kidsync: tuple[str, ...] = ("lyam", "noah")
     # Vacances (vacances.json) : VACANCES_FILE force un fichier, sinon /data puis l'image
     fichier_vacances: str = ""
+    # Exceptions d'horaire (exceptions.json) : EXCEPTIONS_FILE force un fichier, sinon /data puis l'image
+    fichier_exceptions: str = ""
 
     @classmethod
     def depuis_env(cls, env: dict[str, str] | None = None) -> Config:
@@ -113,4 +117,5 @@ class Config:
             jeton_kidsync=g("KIDSYNC_TOKEN"),
             enfants_kidsync=tuple(x.lower() for x in _liste(g("KIDSYNC_ENFANTS", "lyam,noah"))),
             fichier_vacances=g("VACANCES_FILE") or str(VACANCES_PAR_DEFAUT),
+            fichier_exceptions=g("EXCEPTIONS_FILE") or str(EXCEPTIONS_PAR_DEFAUT),
         )
