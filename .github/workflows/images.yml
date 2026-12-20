@@ -1,5 +1,5 @@
 # Fusion dans dev : tests, puis build des seuls services dont les sources ont changé, puis manifeste (tag dev).
-# C'est le seul endroit où une image est construite : staging, prod et les versions reprennent ces images (promotion.yml).
+# C'est le seul endroit où une image est construite : prod et les versions reprennent ces images (promotion.yml).
 # Détail du fonctionnement : .github/images/images.sh
 name: Images
 

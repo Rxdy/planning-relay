@@ -6,7 +6,7 @@ Un passage : lire la ligne de la personne suivie (les collègues sont écartés 
 
 ## Branches
 
-`dev` → `staging` → `main`, toutes protégées : passage par une pull request et CI verte obligatoires. Chaque merge publie l'image `ghcr.io/rxdy/planning-relay` avec le tag `dev`, `staging` ou `latest`.
+Deux environnements : `dev` (la construction) et `main` (la prod), toutes deux protégées : passage par une pull request et CI verte obligatoires. La fusion dans `dev` construit les images (tag `dev`) ; la pull request `dev` → `main` les promeut en prod (tags `prod` et `latest`), sans reconstruire. Cette dernière se fusionne avec un **commit de merge**, jamais en squash ni en rebase, pour que `dev` et `main` ne divergent pas.
 
 ## Exécution sur rp-meliodas
 
@@ -88,4 +88,4 @@ kidsync (dépôt `Rxdy/kidsync`) relève le planning du portail MJC et le sert e
 make release V=1.4.0
 ```
 
-Les images se construisent à la fusion dans `dev`, une seule fois, et seulement pour les services dont les sources ont changé. Fusionner `dev` dans `staging`, puis `staging` dans `main`, reprend les mêmes images sans les reconstruire : elles reçoivent le tag `staging`, puis `prod` et `latest`, et Watchtower installe `latest` sur le Pi. `make release V=1.4.0` (ou `scripts/release.sh 1.4.0`), lancé depuis `main` à jour et propre, pose le tag `v1.4.0`. La CI ajoute ce tag aux images de la prod et crée la Release GitHub avec le manifeste, qui donne l'image exacte de chaque service. Pour figer une version sur le Pi, mettre l'image en `:v1.4.0` au lieu de `:latest` dans son compose. Les images jamais promues sont supprimées au bout de 14 jours.
+Les images se construisent à la fusion dans `dev`, une seule fois, et seulement pour les services dont les sources ont changé. Fusionner `dev` dans `main` reprend les mêmes images sans les reconstruire : elles reçoivent les tags `prod` et `latest`, et Watchtower installe `latest` sur le Pi. `make release V=1.4.0` (ou `scripts/release.sh 1.4.0`), lancé depuis `main` à jour et propre, pose le tag `v1.4.0`. La CI ajoute ce tag aux images de la prod et crée la Release GitHub avec le manifeste, qui donne l'image exacte de chaque service. Pour figer une version sur le Pi, mettre l'image en `:v1.4.0` au lieu de `:latest` dans son compose. Les images jamais promues sont supprimées au bout de 14 jours.

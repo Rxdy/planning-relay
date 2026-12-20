@@ -1,4 +1,4 @@
-# Chaque lundi : supprime les images qui n'ont jamais été promues (ni dev, staging, prod, latest, ni version)
+# Chaque lundi : supprime les images qui n'ont jamais été promues (ni dev, prod, latest, ni version)
 # et qui n'ont pas bougé depuis 14 jours. Lancé à la main, il ne fait que lister (essai) sauf si on décoche.
 name: Nettoyage des images
 
