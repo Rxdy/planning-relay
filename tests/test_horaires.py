@@ -1,7 +1,7 @@
 """Horaires en dur : calcul des postes (comme AbView) et recopie exacte dans l'agenda."""
 
 from dataclasses import replace
-from datetime import date, time
+from datetime import date, time, timedelta
 
 import pytest
 
@@ -242,3 +242,14 @@ def test_poubelle_passe_de_la_journee_entiere_a_20h_sans_doublon():
     passage_horaires(cfg, REGLES["Poubelle"], agenda, LUNDI)
     evs = list(_stock(agenda).values())
     assert len(evs) == 2 and all("dateTime" in e["start"] for e in evs)
+
+
+def test_rotation_de_caroline_traverse_la_semaine_53_de_2026():
+    # S51 Nuit, puis Soir, Matin, Soir, Matin, Soir, Matin : la semaine 53 (28 déc.-3 janv.) ne décale rien
+    caroline = REGLES["Caroline"]
+    lundis = [date(2026, 12, 14), date(2026, 12, 21), date(2026, 12, 28), date(2027, 1, 4),
+              date(2027, 1, 11), date(2027, 1, 18), date(2027, 1, 25)]
+    assert [horaires_du_jour(caroline, lundi)[0] for lundi in lundis] == \
+        ["Nuit", "Soir", "Matin", "Soir", "Matin", "Soir", "Matin"]
+    # Toute la semaine 53 reste Matin, y compris après le 1er janvier
+    assert {horaires_du_jour(caroline, date(2026, 12, 28) + timedelta(days=i))[0] for i in range(7)} == {"Matin"}
